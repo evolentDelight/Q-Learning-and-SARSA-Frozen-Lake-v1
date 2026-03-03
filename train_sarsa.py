@@ -17,8 +17,10 @@ Q = np.zeros((num_states, num_actions))
 
 # Hyperparameters 
 alpha = 0.1 # Learning Rate
-gamma = 0.95 # Discount Factor 
+gamma = 0.99 # Discount Factor 
 epsilon = 1 # e-Greedy 
+epsilon_min = 0.01 # Minimum epsilon
+epsilon_decay = 0.999 # Multiplicative Decay 
 episodes = 50000 # number of episodes
 
 score = 0
@@ -64,12 +66,15 @@ for i in range(episodes):
         state, action = next_state, next_action
 
     total_score[i] = score
-    epsilon = epsilon - 2/episodes if epsilon > 0.1 else 0.1
+    epsilon = max(epsilon_min, epsilon * epsilon_decay)
 
 # Save Q-table as .pkl file
-folder_name = ''
-save_obj(Q, f'./results/{folder_name}/SARSA-trained')
-save_obj(total_score, f'./results/{folder_name}/SARSA-scores')
+#folder_name = '2. E Tweak'
+#save_obj(Q, f'./results/{folder_name}/SARSA-trained')
+#save_obj(total_score, f'./results/{folder_name}/SARSA-scores')
+
+# Save Q-table for run
+save_obj(Q, 'SARSA-trained-run')
 
 end_time = time.perf_counter()
 elapsed_seconds = end_time - start_time

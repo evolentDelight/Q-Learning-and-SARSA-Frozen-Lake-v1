@@ -1,27 +1,41 @@
-from auxFunctions import getState, load_obj, maxAction
+import numpy as np
 import gymnasium as gym
+from auxFunctions import load_obj
 
-env = gym.make("FrozenLake-v1", is_slippery=True)
-# Set the max step to 200
-env._max_episode_steps = 200
+IS_SLIPPERY = True
+EVAL_EPISODES = 500
+MAX_STEPS = 100
+RENDER = False
+
+env = gym.make("FrozenLake-v1", is_slippery=IS_SLIPPERY, render_mode="human" if RENDER else None)
 
 # Load Q-table trained with SARSA
-Q = load_obj('pre-trained-SARSA')
+Q = load_obj('SARSA-trained-run')
 
-# Run 10 episodes
-for episode in range(10):
+successes = 0
+returns = []
+
+for ep in range(EVAL_EPISODES):
+    obs, info = env.reset()
+    state = obs
     done = False
-    observation, info = env.reset()
-    state = getState(observation)
-    # While the car don't reach the goal or number of steps < 200
-    while not done:
-        env.render()
-        print(observation)
-        # Take the best action for that state given trained values
-        action = maxAction(Q, state)
-        observation, reward, terminated, truncated, info = env.step(action)
+    total_reward = 0.0
+    steps = 0
+
+    while not done and steps < MAX_STEPS:
+        action = int(np.argmax(Q[state]))  # greedy
+        obs, reward, terminated, truncated, info = env.step(action)
         done = terminated or truncated
-        # Go to next state
-        state = getState(observation)
+        state = obs
+        total_reward += reward
+        steps += 1
+
+    returns.append(total_reward)
+    if total_reward > 0:
+        successes += 1
 
 env.close()
+
+print(f"SARSA eval over {EVAL_EPISODES} episodes (slippery={IS_SLIPPERY}):")
+print(f"  Success rate: {successes / EVAL_EPISODES:.3f}")
+print(f"  Mean return:  {np.mean(returns):.3f}  (std {np.std(returns):.3f})")
